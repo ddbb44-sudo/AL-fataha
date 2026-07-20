@@ -23,7 +23,7 @@
     'line-height:1.5!important;margin:0!important;white-space:nowrap;overflow:hidden;',
     'text-overflow:ellipsis;flex:0 1 auto;min-width:0}',
     '.uhdr-tools{display:flex!important;align-items:center!important;gap:2px!important;',
-    'flex:0 0 auto}',
+    'flex:0 0 auto;background:transparent!important;padding:0!important}',
     '.uhdr-btn{width:34px!important;height:34px!important;padding:0!important;',
     'display:inline-flex!important;align-items:center;justify-content:center;',
     'border-radius:999px;background:transparent;border:0;cursor:pointer;color:currentColor;',
@@ -135,22 +135,40 @@
     return d === 'flex' || d === 'inline-flex';
   }
 
+  function titleIn(row, toolsBranch) {
+    var found = null;
+    [].forEach.call(row.children, function (c) {
+      if (found || c === toolsBranch || c.contains(toolsBranch)) return;
+      if (c.querySelector && c.querySelector('button')) return;
+      if ((c.textContent || '').trim().length > 1) found = c;
+    });
+    return found;
+  }
+
+  /* نتسلق من أزرار الأدوات لأعلى حتى نجد الصف الذي يضم العنوان أيضًا */
   function findLayout() {
     var h = headerEl();
     var btns = toolButtons();
     if (!h || !btns.length) return { row: null, tools: null, title: null };
 
-    var tools = btns[0].parentElement;
-    var row = tools.parentElement;
-    if (!isFlex(row) && isFlex(row && row.parentElement)) row = row.parentElement;
-    if (!isFlex(row)) row = tools;
+    var node = btns[0].parentElement;
+    var row = null, tools = null, title = null;
 
-    var title = null;
-    [].forEach.call(row.children, function (c) {
-      if (title || c === tools || c.contains(tools)) return;
-      if (c.querySelector && c.querySelector('button')) return;
-      if ((c.textContent || '').trim().length > 1) title = c;
-    });
+    while (node && node !== document.body) {
+      var parent = node.parentElement;
+      if (parent && isFlex(parent)) {
+        var t = titleIn(parent, node);
+        if (t) { row = parent; tools = node; title = t; break; }
+      }
+      if (node === h) break;
+      node = parent;
+    }
+
+    if (!row) {
+      tools = btns[0].parentElement;
+      row = isFlex(tools.parentElement) ? tools.parentElement : tools;
+      title = titleIn(row, tools);
+    }
 
     return { row: row, tools: tools, title: title };
   }
@@ -172,12 +190,16 @@
         else if (role === 'inc') b.innerHTML = SVG_PLUS;
         else b.textContent = 'ع';
       }
+      /* إزالة خلفية المجموعة الداخلية إن وُجدت */
+      var wrap = b.parentElement;
+      if (wrap && L.tools && wrap !== L.tools && L.tools.contains(wrap)) {
+        wrap.classList.add('uhdr-tools');
+      }
     });
 
     if (L.tools) {
-      [].forEach.call(L.tools.children, function (c) {
-        if (c.tagName === 'DIV' && !c.children.length
-            && !(c.textContent || '').trim()) c.classList.add('uhdr-sep');
+      [].forEach.call(L.tools.querySelectorAll('div'), function (c) {
+        if (!c.children.length && !(c.textContent || '').trim()) c.classList.add('uhdr-sep');
       });
     }
   }
@@ -188,7 +210,6 @@
     return p.replace(/\/?$/, '/').toLowerCase();
   }
 
-  /* يوضع الزر آخر المجموعة بصريًا من جهة اليسار مهما كان اتجاه الحاوية */
   function placeAtVisualLeft(btn, container) {
     container.appendChild(btn);
     var dir = window.getComputedStyle(container).direction;
