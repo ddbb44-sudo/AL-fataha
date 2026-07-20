@@ -32,13 +32,13 @@
     '.uhdr-btn svg{width:16px;height:16px;display:block}',
     '.uhdr-sep{display:none!important}',
 
-    '#surah-menu-btn{position:static;flex:0 0 auto;width:34px;height:34px;padding:0;',
-    'margin-inline-start:4px;display:flex;align-items:center;justify-content:center;order:999;',
+    '#surah-menu-btn{position:static;flex:0 0 auto;width:34px;height:34px;padding:0;margin:0;',
+    'display:flex;align-items:center;justify-content:center;',
     'cursor:pointer;border:0;border-radius:999px;background:transparent;',
     'color:currentColor;transition:background-color .2s ease}',
     '#surah-menu-btn:hover{background:rgba(128,128,128,.18)}',
     '#surah-menu-btn.floating{position:fixed;top:10px;left:10px;right:auto;z-index:9997;',
-    'margin:0;border:1px solid rgba(128,128,128,.3);border-radius:12px;',
+    'border:1px solid rgba(128,128,128,.3);border-radius:12px;',
     'background:var(--bg-card,#fff);color:var(--text-main,#222);',
     'box-shadow:0 2px 10px rgba(0,0,0,.12)}',
     '#surah-menu-btn i{display:block;width:17px;height:2px;border-radius:2px;',
@@ -188,6 +188,14 @@
     return p.replace(/\/?$/, '/').toLowerCase();
   }
 
+  /* يوضع الزر آخر المجموعة بصريًا من جهة اليسار مهما كان اتجاه الحاوية */
+  function placeAtVisualLeft(btn, container) {
+    container.appendChild(btn);
+    var dir = window.getComputedStyle(container).direction;
+    btn.style.order = (dir === 'ltr') ? '-1' : '999';
+    btn.style.marginInlineStart = '2px';
+  }
+
   function build() {
     if (document.getElementById('surah-menu-btn')) return;
 
@@ -206,9 +214,8 @@
     btn.setAttribute('aria-label', 'قائمة السور');
     btn.innerHTML = '<i></i>';
 
-    /* آخر عنصر في مجموعة الأدوات = أقصى اليسار في الاتجاه RTL */
-    if (L.tools) L.tools.appendChild(btn);
-    else if (L.row) L.row.appendChild(btn);
+    if (L.tools) placeAtVisualLeft(btn, L.tools);
+    else if (L.row) placeAtVisualLeft(btn, L.row);
     else { btn.classList.add('floating'); document.body.appendChild(btn); }
 
     var overlay = document.createElement('div');
