@@ -1,4 +1,4 @@
-/* قائمة التنقل بين صفحات التفسير + وضع ليلي تلقائي — ملف مشترك لكل الصفحات */
+/* شريط علوي موحّد (نموذج سورة الفلق) + قائمة التنقل + وضع ليلي تلقائي */
 (function () {
   'use strict';
 
@@ -11,33 +11,52 @@
     { name: 'آخر آيتين البقرة',  url: 'https://ddbb44-sudo.github.io/alBaqrah_last/' }
   ];
 
+  /* أيقونات نموذج الفلق */
+  var SVG_MINUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
+    + ' stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4"></path></svg>';
+  var SVG_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
+    + ' stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m8-8H4"></path></svg>';
+
   var CSS = [
-    /* الزر يوضع كآخر عنصر في صف الهيدر، ومع اتجاه RTL يستقر في أقصى اليسار */
-    '#surah-menu-btn{position:static;flex:0 0 auto;width:38px;height:38px;padding:0;margin:0;',
+    /* ————— توحيد الشريط العلوي ————— */
+    '.uhdr-row{max-width:1024px;margin-inline:auto;padding-inline:16px;min-height:60px;',
+    'display:flex;align-items:center;justify-content:space-between;gap:10px}',
+    '.uhdr-title{font-size:clamp(16.5px,2.1vw,20px)!important;font-weight:700!important;',
+    'line-height:1.5!important;margin:0!important;white-space:nowrap;overflow:hidden;',
+    'text-overflow:ellipsis;flex:0 1 auto;min-width:0}',
+    '.uhdr-tools{display:flex;align-items:center;gap:2px;flex:0 0 auto}',
+    '.uhdr-btn{width:34px;height:34px;padding:0;display:inline-flex;align-items:center;',
+    'justify-content:center;border-radius:999px;background:transparent;border:0;',
+    'cursor:pointer;color:currentColor;font-size:13.5px;font-weight:600;line-height:1;',
+    'transition:background-color .18s ease}',
+    '.uhdr-btn:hover{background:rgba(128,128,128,.18)}',
+    '.uhdr-btn svg{width:16px;height:16px;display:block}',
+
+    /* ————— زر القائمة: دائمًا في أقصى اليسار ————— */
+    '#surah-menu-btn{position:static;flex:0 0 auto;width:34px;height:34px;padding:0;margin:0;',
     'display:flex;align-items:center;justify-content:center;order:999;',
-    'cursor:pointer;border:0;border-radius:50%;background:transparent;',
+    'cursor:pointer;border:0;border-radius:999px;background:transparent;',
     'color:currentColor;transition:background-color .2s ease}',
     '#surah-menu-btn:hover{background:rgba(128,128,128,.18)}',
     '#surah-menu-btn.floating{position:fixed;top:10px;left:10px;right:auto;z-index:9997;',
     'border:1px solid rgba(128,128,128,.3);border-radius:12px;',
     'background:var(--bg-card,#fff);color:var(--text-main,#222);',
     'box-shadow:0 2px 10px rgba(0,0,0,.12)}',
-    '#surah-menu-btn i{display:block;width:18px;height:2px;border-radius:2px;',
+    '#surah-menu-btn i{display:block;width:17px;height:2px;border-radius:2px;',
     'background:currentColor;position:relative}',
     '#surah-menu-btn i::before,#surah-menu-btn i::after{content:"";position:absolute;',
-    'left:0;width:18px;height:2px;border-radius:2px;background:currentColor}',
-    '#surah-menu-btn i::before{top:-6px}#surah-menu-btn i::after{top:6px}',
+    'left:0;width:17px;height:2px;border-radius:2px;background:currentColor}',
+    '#surah-menu-btn i::before{top:-5.5px}#surah-menu-btn i::after{top:5.5px}',
 
+    /* ————— اللوحة الجانبية ————— */
     '#surah-menu-overlay{position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.45);',
     'backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);',
     'opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease}',
     '#surah-menu-overlay.open{opacity:1;visibility:visible}',
-
     '#surah-menu-panel{position:fixed;top:0;right:0;bottom:0;z-index:99999;',
     'width:min(80vw,286px);padding:70px 18px 24px;overflow-y:auto;',
     'font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;direction:rtl;',
-    'background:#fff;color:#1d1d1f;',
-    'box-shadow:-8px 0 30px rgba(0,0,0,.18);',
+    'background:#fff;color:#1d1d1f;box-shadow:-8px 0 30px rgba(0,0,0,.18);',
     'transform:translateX(100%);transition:transform .28s cubic-bezier(.32,.72,0,1)}',
     'html.dark #surah-menu-panel{background:#1c1c1e;color:#f5f5f7}',
     '#surah-menu-panel.open{transform:translateX(0)}',
@@ -51,13 +70,32 @@
     'html.dark #surah-menu-panel a.current{color:#ff6961}',
     '#surah-menu-close{position:absolute;top:16px;left:16px;width:36px;height:36px;',
     'display:flex;align-items:center;justify-content:center;font-size:26px;line-height:1;',
-    'cursor:pointer;border:0;border-radius:50%;background:transparent;color:inherit;opacity:.6}',
+    'cursor:pointer;border:0;border-radius:999px;background:transparent;color:inherit;opacity:.6}',
     '#surah-menu-close:hover{background:rgba(128,128,128,.16)}'
   ].join('');
 
+  /* تحديد وظيفة الزر من وصفه (aria-label / title) — يعمل مع كل الصفحات */
+  function roleOf(btn) {
+    var s = (btn.getAttribute('aria-label') || btn.getAttribute('title') || '').trim();
+    if (/تصغير/.test(s)) return 'dec';
+    if (/تكبير/.test(s)) return 'inc';
+    if (/(استعادة|إعادة ضبط|الافتراضي)/.test(s)) return 'reset';
+    if (/(المظهر|الوضع الليلي)/.test(s)) return 'theme';
+    if (/(اللغوي|اللغة)/.test(s)) return 'ling';
+    return null;
+  }
+
   function findThemeButton() {
-    return document.getElementById('btn-theme')
-        || document.getElementById('btn-theme-toggle');
+    var byId = document.getElementById('btn-theme')
+            || document.getElementById('btn-theme-toggle');
+    if (byId) return byId;
+    var hdr = document.querySelector('header');
+    if (!hdr) return null;
+    var found = null;
+    [].forEach.call(hdr.querySelectorAll('button'), function (b) {
+      if (!found && roleOf(b) === 'theme') found = b;
+    });
+    return found;
   }
 
   function darkSupported() {
@@ -68,7 +106,6 @@
   /* وضع ليلي تلقائي حسب إعداد الجهاز */
   function setupAutoTheme() {
     if (!darkSupported()) return;
-
     var mq = window.matchMedia('(prefers-color-scheme: dark)');
     var root = document.documentElement;
     var hadLight = root.classList.contains('light');
@@ -90,12 +127,44 @@
 
     var manual = findThemeButton();
     if (manual) {
-      manual.style.display = 'none';
+      manual.style.setProperty('display', 'none', 'important');
       var sep = manual.nextElementSibling;
       if (sep && sep.tagName === 'DIV' && !sep.id && sep.children.length === 0) {
         sep.style.display = 'none';
       }
     }
+  }
+
+  /* توحيد الشريط على نموذج سورة الفلق */
+  function normalizeHeader(row) {
+    var header = document.querySelector('header');
+    if (!header) return;
+
+    var h1 = header.querySelector('h1');
+    if (h1) {
+      h1.removeAttribute('style');
+      h1.classList.add('uhdr-title');
+    }
+    if (row) row.classList.add('uhdr-row');
+
+    var tools = null;
+    [].forEach.call(header.querySelectorAll('button'), function (b) {
+      var role = roleOf(b);
+      if (!role) return;
+      if (!tools && b.parentElement !== row) tools = b.parentElement;
+
+      if (role === 'dec' || role === 'inc' || role === 'reset') {
+        b.removeAttribute('style');
+        b.className = 'uhdr-btn';
+        if (role === 'dec') b.innerHTML = SVG_MINUS;
+        else if (role === 'inc') b.innerHTML = SVG_PLUS;
+        else b.textContent = 'ع';
+      } else if (role === 'ling') {
+        b.style.flex = '0 0 auto';
+      }
+    });
+
+    if (tools) tools.classList.add('uhdr-tools');
   }
 
   function currentBase() {
@@ -104,8 +173,8 @@
     return p.replace(/\/?$/, '/').toLowerCase();
   }
 
-  /* صف الهيدر الرئيسي (الذي يحوي العنوان) — إضافة الزر آخره تضعه في أقصى اليسار */
-  function findHost() {
+  /* صف الهيدر (الذي يحوي العنوان) — إضافة الزر آخره تضعه في أقصى اليسار */
+  function findRow() {
     var h1 = document.querySelector('header h1');
     var row = h1 && h1.parentElement;
     if (row) {
@@ -124,15 +193,17 @@
 
     setupAutoTheme();
 
+    var row = findRow();
+    normalizeHeader(row);
+
     var btn = document.createElement('button');
     btn.id = 'surah-menu-btn';
     btn.type = 'button';
     btn.setAttribute('aria-label', 'قائمة السور');
     btn.innerHTML = '<i></i>';
 
-    var host = findHost();
-    if (host) {
-      host.appendChild(btn);
+    if (row) {
+      row.appendChild(btn);
     } else {
       btn.classList.add('floating');
       document.body.appendChild(btn);
