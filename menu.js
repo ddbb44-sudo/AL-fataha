@@ -135,17 +135,19 @@
     return d === 'flex' || d === 'inline-flex';
   }
 
+  var SKIP_TAGS = { BUTTON: 1, A: 1, NAV: 1, SVG: 1, INPUT: 1, SELECT: 1 };
+
   function titleIn(row, toolsBranch) {
     var found = null;
     [].forEach.call(row.children, function (c) {
       if (found || c === toolsBranch || c.contains(toolsBranch)) return;
-      if (c.querySelector && c.querySelector('button')) return;
+      if (SKIP_TAGS[c.tagName]) return;
+      if (c.querySelector && c.querySelector('button, a, input')) return;
       if ((c.textContent || '').trim().length > 1) found = c;
     });
     return found;
   }
 
-  /* نتسلق من أزرار الأدوات لأعلى حتى نجد الصف الذي يضم العنوان أيضًا */
   function findLayout() {
     var h = headerEl();
     var btns = toolButtons();
@@ -190,7 +192,6 @@
         else if (role === 'inc') b.innerHTML = SVG_PLUS;
         else b.textContent = 'ع';
       }
-      /* إزالة خلفية المجموعة الداخلية إن وُجدت */
       var wrap = b.parentElement;
       if (wrap && L.tools && wrap !== L.tools && L.tools.contains(wrap)) {
         wrap.classList.add('uhdr-tools');
