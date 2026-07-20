@@ -8,20 +8,13 @@
     { name: 'الفلق',             url: 'https://ddbb44-sudo.github.io/Al-Falaq/' },
     { name: 'الناس',             url: 'https://ddbb44-sudo.github.io/Al-Nas/' },
     { name: 'آية الكرسي',        url: 'https://ddbb44-sudo.github.io/Al-Kursi/' },
-    { name: 'آخر آيتين البقرة',  url: 'https://ddbb44-sudo.github.io/alBaqrah_last/' },
-    { name: 'آية 284',           url: 'https://ddbb44-sudo.github.io/-284/' }
-  ];
-
-  /* معرّفات أزرار الأدوات المستعملة في الصفحات المختلفة */
-  var ANCHOR_IDS = [
-    'btn-theme', 'btn-theme-toggle',
-    'btn-font-inc', 'btn-text-increase',
-    'btn-toggle-details', 'btn-toggle-linguistics'
+    { name: 'آخر آيتين البقرة',  url: 'https://ddbb44-sudo.github.io/alBaqrah_last/' }
   ];
 
   var CSS = [
+    /* الزر يوضع كآخر عنصر في صف الهيدر، ومع اتجاه RTL يستقر في أقصى اليسار */
     '#surah-menu-btn{position:static;flex:0 0 auto;width:38px;height:38px;padding:0;margin:0;',
-    'display:flex;align-items:center;justify-content:center;',
+    'display:flex;align-items:center;justify-content:center;order:999;',
     'cursor:pointer;border:0;border-radius:50%;background:transparent;',
     'color:currentColor;transition:background-color .2s ease}',
     '#surah-menu-btn:hover{background:rgba(128,128,128,.18)}',
@@ -67,7 +60,6 @@
         || document.getElementById('btn-theme-toggle');
   }
 
-  /* هل الصفحة تدعم الوضع الليلي أصلًا؟ */
   function darkSupported() {
     if (findThemeButton()) return true;
     return !!document.querySelector('[class*="dark:"]');
@@ -79,6 +71,7 @@
 
     var mq = window.matchMedia('(prefers-color-scheme: dark)');
     var root = document.documentElement;
+    var hadLight = root.classList.contains('light');
 
     function apply() {
       if (mq.matches) {
@@ -86,20 +79,15 @@
         root.classList.remove('light');
       } else {
         root.classList.remove('dark');
-        if (root.classList.contains('light') === false
-            && root.getAttribute('data-had-light') === '1') {
-          root.classList.add('light');
-        }
+        if (hadLight) root.classList.add('light');
       }
       try { localStorage.setItem('theme', mq.matches ? 'dark' : 'light'); } catch (e) {}
     }
 
-    if (root.classList.contains('light')) root.setAttribute('data-had-light', '1');
     apply();
     if (mq.addEventListener) mq.addEventListener('change', apply);
     else if (mq.addListener) mq.addListener(apply);
 
-    /* إخفاء زر التبديل اليدوي — الوضع صار تلقائيًا */
     var manual = findThemeButton();
     if (manual) {
       manual.style.display = 'none';
@@ -110,23 +98,19 @@
     }
   }
 
-  /* عنوان الصفحة الحالية بدون بارامترات ولا وسم ولا index.html */
   function currentBase() {
     var p = location.origin + location.pathname;
     p = p.replace(/index\.html$/i, '');
     return p.replace(/\/?$/, '/').toLowerCase();
   }
 
-  /* أنسب مكان للزر: بجانب أزرار الأدوات الموجودة في الهيدر */
+  /* صف الهيدر الرئيسي (الذي يحوي العنوان) — إضافة الزر آخره تضعه في أقصى اليسار */
   function findHost() {
-    for (var i = 0; i < ANCHOR_IDS.length; i++) {
-      var el = document.getElementById(ANCHOR_IDS[i]);
-      if (el && el.parentElement) return el.parentElement;
-    }
-    var header = document.querySelector('header');
-    if (header) {
-      var btns = header.querySelectorAll('button');
-      if (btns.length) return btns[btns.length - 1].parentElement;
+    var h1 = document.querySelector('header h1');
+    var row = h1 && h1.parentElement;
+    if (row) {
+      var disp = window.getComputedStyle(row).display;
+      if (disp === 'flex' || disp === 'inline-flex') return row;
     }
     return null;
   }
